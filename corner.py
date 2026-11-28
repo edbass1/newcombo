@@ -417,7 +417,7 @@ def _classifica(model, venue, kind):
                 "team": row["team"], "delay": row["delay"], "full": row["full"],
                 "last": row.get("last", False),
                 "div": block["div"], "country": block["country"], "league": block["league"],
-                "matches": row.get("matches"),
+                "matches": row.get("matches", row.get("n", 0)),
             })
     rows.sort(key=lambda row: (
         -row["delay"], row["team"].casefold(), row["country"].casefold(), row["league"].casefold()
@@ -1318,14 +1318,23 @@ def _top2_by_league(rows, minimum=5):
 
 
 def _top_global(model, venue, kind, minimum):
-    """Top 20 globale per vista e tipo; include pari merito e verifica l'ultima uscita."""
+    """Top 20 globale per vista e tipo; solo squadre con almeno 10 partite e ultima uscita verificata."""
     ranked = _classifica(model, venue, kind)
-    selected = _top_slice(ranked, 20)
-    return {
-        (row["div"], row["team"]): row
-        for row in selected
-        if row["delay"] >= minimum and (kind != "ripetizione" or row.get("last"))
-    }
+    eligible = [
+        row for row in ranked
+        if row["matches"] >= 10
+        and row["delay"] >= minimum
+        and (kind != "ripetizione" or row.get("last"))
+    ]
+    selected = _top_slice(eligible, 20)
+    previous = None
+    rank = 0
+    for index, row in enumerate(eligible, 1):
+        if row["delay"] != previous:
+            rank, previous = index, row["delay"]
+        row["rank"] = rank
+        row["total"] = len(eligible)
+    return {(row["div"], row["team"]): row for row in selected}
 
 
 def _explain(model, venue, div, teams):
@@ -1396,7 +1405,7 @@ def render_html(model, stamp):
         f'{fonte_page(model)}</p>',
         BADGE_CSS,
         '<h3>Prossime partite (5 giorni)</h3>',
-        '<p class="leg">Solo le gare in arrivo. Per ogni vista entrano le prime 20 squadre della classifica globale dei ritardi e delle ripetizioni, con pari merito inclusi. Ritardo: minimo 5. Ripetizione: minimo 4 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
+        '<p class="leg">Solo gare in arrivo. In ciascuna vista (Totale, Casa, Trasferta) vengono considerate separatamente le classifiche globali dei ritardi normali e delle ripetizioni: top 20 per entrambe, pari merito inclusi. Sono ammesse solo squadre con almeno 10 partite nella vista. Ritardo minimo 5; ripetizione minima 4 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
         COPY_BUTTON_HTML,
         '<div class="fxlist" data-upcoming="1">',
     ]
