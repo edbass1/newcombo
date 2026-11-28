@@ -1773,8 +1773,13 @@ def selftest():
     ]
     casa = next(card for card in cards if card["home"] == "T01" and card["away"] == "T02" and card["venue"] == "home")
     assert [row["team"] for _k, row in casa["lines"]] == ["T01"]
-    # Una partita con sole condizioni di ripetizione non deve comparire tra le prossime.
-    assert not any(card["home"] == "T12" and card["away"] == "T11" for card in cards)
+    # Le ripetizioni fanno parte delle prossime: qui T11 è idonea, T12 no.
+    repeat_only = [card for card in cards if card["home"] == "T12" and card["away"] == "T11"]
+    assert {card["venue"] for card in repeat_only} == {"all", "away"}
+    assert all(
+        [(kind, row["team"]) for kind, row in card["lines"]] == [("ripetizione", "T11")]
+        for card in repeat_only
+    )
     # Le classifiche/statistiche delle ripetizioni restano attive nella loro sezione dedicata.
     repeat_alerts = _repeat_alerts(model)
     assert len(repeat_alerts) == 1
