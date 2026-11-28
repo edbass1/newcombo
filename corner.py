@@ -1744,8 +1744,8 @@ def selftest():
     parsed = parse_results(sample, "I1", "2526")
     assert len(parsed) == 1 and parsed[0]["hit"] and parsed[0]["total"] == 10
     names = [f"T{i:02d}" for i in range(1, 13)]
-    rit = [{"team": name, "delay": 13 - i, "full": False} for i, name in enumerate(names, 1)]
-    rep = [{"team": name, "delay": i, "full": False, "last": name != "T12"} for i, name in enumerate(names, 1)]
+    rit = [{"team": name, "delay": 13 - i, "full": False, "matches": 20} for i, name in enumerate(names, 1)]
+    rep = [{"team": name, "delay": i, "full": False, "last": name != "T12", "matches": 20} for i, name in enumerate(names, 1)]
     views = {venue: {"rows": list(rit), "sotto": [], "salt": []} for venue, _l, _d in VENUES}
     repeats = {venue: list(rep) for venue, _l, _d in VENUES}
     league = {
