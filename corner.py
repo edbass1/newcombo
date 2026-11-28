@@ -1656,11 +1656,12 @@ def _check_prossime(model):
         for kind in ("ritardo", "ripetizione"):
             ranked = _classifica(model, venue, kind)
             tables[(venue, kind)] = ranked
-            global_by_team = _by_team(ranked)
-            selected_keys = set(_top_global(model, venue, kind, REPEAT_ALERT_MIN if kind == "ripetizione" else 5))
-            allowed[(venue, kind)] = {
-                key: global_by_team[key] for key in selected_keys if key in global_by_team
-            }
+            # Usa direttamente le righe della classifica filtrata: _top_global
+            # ricalcola rank e total dopo il filtro >=10 gare e ritardo minimo.
+            # Confrontarle con _classifica (non filtrata) causava falsi AssertionError.
+            allowed[(venue, kind)] = _top_global(
+                model, venue, kind, REPEAT_ALERT_MIN if kind == "ripetizione" else 5
+            )
             if kind == "ritardo" and ranked:
                 cutoff = ranked[min(RED_TOP, len(ranked)) - 1]["delay"]
                 for row in ranked:
