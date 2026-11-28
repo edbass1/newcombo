@@ -27,7 +27,7 @@ SOTTO_MIN = 100
 SALTATI_MIN = 6
 SALTATI_GIORNI = 7
 MIN_GIORNATE = 7
-PROSSIME_TOP = 2
+PROSSIME_TOP = 20
 RED_TOP = 2
 GIORNI = 5
 REPEAT_ALERT_MIN = 4
@@ -1283,8 +1283,8 @@ def render_texts(model, stamp):
     prossime = [
         f"PROSSIME PARTITE ({GIORNI} GIORNI) — {EVENT}",
         f"Aggiornato: {stamp} (ora italiana)",
-        "Gare in arrivo in cui almeno una squadra è tra le prime 2 della propria classifica per ritardo o ripetizione, con ritardo minimo 4 e pari merito inclusi.",
-        "Pari merito sulla seconda posizione incluso. Se lo sono entrambe, la scheda riporta tutte e due.",
+        "Gare in arrivo con almeno una squadra nella top 20 globale dei ritardi (minimo 5) o delle ripetizioni (minimo 4, ultima partita uscita 9-11), per ciascuna vista.",
+        "Pari merito alla posizione 20 incluso. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe.",
         "Il numero dopo # è il posto nella classifica di quella vista.",
         "Orari in ora italiana.",
         fonte(model), "",
@@ -1299,7 +1299,7 @@ def render_texts(model, stamp):
     }
 
 def _top2_by_league(rows, minimum=5):
-    """Prime due posizioni della singola classifica, pari merito inclusi e ritardo minimo."""
+    """Compatibilità interna: prime PROSSIME_TOP posizioni con pari merito e minimo."""
     ordered = sorted(rows, key=lambda row: (-row["delay"], row["team"].casefold()))
     if not ordered:
         return []
@@ -1317,20 +1317,28 @@ def _top2_by_league(rows, minimum=5):
             for row in selected]
 
 
-def _explain(model, venue, div, teams):
-    """Solo ritardi: prime due posizioni per campionato e contesto, con minimo 5 partite."""
-    report = next((item for item in model["leagues"] if item["block"]["div"] == div), None)
-    if not report:
-        return []
-    global_ritardo = _by_team(_classifica(model, venue, "ritardo"))
-    selected_ritardo = {
-        row["team"] for row in _top2_by_league(report["views"][venue]["rows"], minimum=5)
+def _top_global(model, venue, kind, minimum):
+    """Top 20 globale per vista e tipo; include pari merito e verifica l'ultima uscita."""
+    ranked = _classifica(model, venue, kind)
+    selected = _top_slice(ranked, 20)
+    return {
+        (row["div"], row["team"]): row
+        for row in selected
+        if row["delay"] >= minimum and (kind != "ripetizione" or row.get("last"))
     }
+
+
+def _explain(model, venue, div, teams):
+    """Ritardi e ripetizioni: solo top 20 globale, con ultima uscita verificata."""
+    global_delay = _top_global(model, venue, "ritardo", 5)
+    global_repeat = _top_global(model, venue, "ripetizione", REPEAT_ALERT_MIN)
     lines = []
     for team in teams:
         key = (div, team)
-        if team in selected_ritardo and key in global_ritardo:
-            lines.append(("ritardo", global_ritardo[key]))
+        if key in global_delay:
+            lines.append(("ritardo", global_delay[key]))
+        if key in global_repeat:
+            lines.append(("ripetizione", global_repeat[key]))
     return lines
 
 def _sides_for(venue, fixture):
@@ -1345,7 +1353,7 @@ def _prossime_lines(model):
     day = None
     cards = _upcoming_cards(model)
     if not cards:
-        return ["Nessuna partita in arrivo con una squadra nelle prime 2 posizioni e ritardo almeno 5."]
+        return ["Nessuna partita in arrivo con una squadra nella top 20 globale dei ritardi o delle ripetizioni."]
     for card in cards:
         local = card["when"].astimezone(ROME)
         stamp = local.strftime("%d/%m/%Y")
@@ -1388,10 +1396,7 @@ def render_html(model, stamp):
         f'{fonte_page(model)}</p>',
         BADGE_CSS,
         '<h3>Prossime partite (5 giorni)</h3>',
-        '<p class="leg">Solo le gare in arrivo. Per ogni campionato e per ciascuna vista (Totale, Casa, Trasferta) entrano solo le prime 2 posizioni per ritardo, con minimo 5 partite e pari merito inclusi. '
-        'Il pari merito sull&rsquo;ultimo posto entra. Se lo sono tutte e due, la scheda mostra le spiegazioni di entrambe. '
-        '# &egrave; il posto nella classifica di quella vista. '
-        'Le partite già iniziate non restano in elenco.</p>',
+        '<p class="leg">Solo le gare in arrivo. Per ogni vista entrano le prime 20 squadre della classifica globale dei ritardi e delle ripetizioni, con pari merito inclusi. Ritardo: minimo 5. Ripetizione: minimo 4 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
         COPY_BUTTON_HTML,
         '<div class="fxlist" data-upcoming="1">',
     ]
@@ -1451,8 +1456,7 @@ def render_html(model, stamp):
         parts.append(f'<div class="venue" data-v="{venue}">' + "".join(rows_html) + "</div>")
     parts.append("<h3>Doppia ripetizione</h3>")
     parts.append(
-        '<p class="leg">Statistiche della doppia ripetizione: questa sezione resta separata dalle partite del giorno. '
-        'Le partite in arrivo mostrano esclusivamente i ritardi.</p>'
+        '<p class="leg">Statistiche complete della doppia ripetizione. Nelle prossime partite vengono mostrate solo le squadre nella top 20 globale della vista, con ultima partita verificata come uscita.</p>'
     )
     for venue, label, desc in VENUES:
         ranked = _classifica(model, venue, "ripetizione")
@@ -1547,7 +1551,8 @@ def _repeat_alerts(model):
         rows = []
         for venue, scope in (("all", "TOTALE"), ("home", "CASA"), ("away", "TRASFERTA")):
             table = report["repeats"][venue]
-            selected = {row["team"]: row for row in _top2_by_league(table, minimum=REPEAT_ALERT_MIN)}
+            selected = {row["team"]: row for row in _top_slice(_classifica(model, venue, "ripetizione"), 20)
+                         if row["div"] == fixture["div"] and row["delay"] >= REPEAT_ALERT_MIN and row.get("last")}
             sides = [fixture["home"]] if venue == "home" else [fixture["away"]] if venue == "away" else [fixture["home"], fixture["away"]]
             for team in sides:
                 found = selected.get(team)
@@ -1643,13 +1648,7 @@ def _check_prossime(model):
             ranked = _classifica(model, venue, kind)
             tables[(venue, kind)] = ranked
             global_by_team = _by_team(ranked)
-            selected_keys = set()
-            for report in model["leagues"]:
-                source = report["views"][venue]["rows"] if kind == "ritardo" else report["repeats"][venue]
-                selected = _top2_by_league(source, minimum=REPEAT_ALERT_MIN if kind == "ripetizione" else 5)
-                for item in selected:
-                    if kind == "ritardo" or item.get("last"):
-                        selected_keys.add((report["block"]["div"], item["team"]))
+            selected_keys = set(_top_global(model, venue, kind, REPEAT_ALERT_MIN if kind == "ripetizione" else 5))
             allowed[(venue, kind)] = {
                 key: global_by_team[key] for key in selected_keys if key in global_by_team
             }
@@ -1675,8 +1674,8 @@ def _check_prossime(model):
         print(f"  {both['mark']} {both['home']} vs {both['away']} [{both['country']} - {both['league']}]", flush=True)
         for kind, row in both["lines"]:
             print("   " + _line_text(kind, row), flush=True)
-    totale = _top_slice(tables[("all", "ritardo")], PROSSIME_TOP)
-    print("Prime 2 per ritardo totale (con ritardo minimo 5):", flush=True)
+    totale = _top_slice(tables[("all", "ritardo")], 20)
+    print("Top 20 globale per ritardo totale (con ritardo minimo 5):", flush=True)
     for row in totale[:12]:
         print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
 
