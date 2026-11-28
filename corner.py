@@ -1709,7 +1709,7 @@ def selftest():
     assert is_hit(9) and is_hit(10) and is_hit(11)
     assert not is_hit(8) and not is_hit(12)
     # Football-Data deve prevalere su una copia Adam/FotMob con codice div diverso.
-    tomorrow = datetime.now(timezone.utc) + timedelta(days=1)
+    tomorrow = (datetime.now(MADRID) + timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     teams = {"I1": {"Alpha FC", "Beta FC"}, "ADAMX": {"Alpha FC", "Beta FC"}}
     fd_fix = {"when": tomorrow, "home": "Alpha FC", "away": "Beta FC", "div": "I1"}
     adam_fix = {"when": tomorrow + timedelta(hours=2), "home": "Alpha FC", "away": "Beta FC", "div": "ADAMX"}
