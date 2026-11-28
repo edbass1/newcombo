@@ -49,9 +49,7 @@ def adapt(text, low, high, event):
     phrase = f"{low}, {low + 1} o {high}"
     return (
         text.replace("9, 10 o 11", phrase)
-        .replace("uscite 9-11", f"uscite {span}")
-        .replace("corner 9-11", f"corner {span}")
-        .replace("non è ancora 9-11", f"non è ancora {span}")
+        .replace("9-11", span)
         .replace("CORNER 9-11 |", event + " |")
     )
 
@@ -149,6 +147,13 @@ def selfcheck():
     assert "9-11" not in html and "9, 10 o 11" not in html
     assert 'id="copy-corner-today-6-8"' in html and "getElementById('corner-6-8')" in html
     assert "CORNER 6-8 |" in html
+    band12 = adapt_markup(
+        "Uscita 9-11; ultima partita verificata come uscita 9-11; "
+        "Uscite di corner 9-11; corner totali 9, 10 o 11. CORNER 9-11 |",
+        "corner-12-14", 12, 14, "CORNER 12-14",
+    )
+    assert "9-11" not in band12 and "9, 10 o 11" not in band12
+    assert "12-14" in band12 and "12, 13 o 14" in band12
     same = adapt_markup("CORNER 9-11 | id=\"copy-corner-today\"", "corner", 9, 11, "CORNER 9-11")
     assert same == "CORNER 9-11 | id=\"copy-corner-today\""
 
