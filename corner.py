@@ -1671,8 +1671,8 @@ def _check_prossime(model):
         for kind, row in card["lines"]:
             key = (row["div"], row["team"])
             assert key in allowed[(card["venue"], kind)]
-            full = _by_team(tables[(card["venue"], kind)])[key]
-            assert (full["rank"], full["delay"], full["red"], full["total"]) == (
+            expected = allowed[(card["venue"], kind)][key]
+            assert (expected["rank"], expected["delay"], expected["red"], expected["total"]) == (
                 row["rank"], row["delay"], row["red"], row["total"]
             )
             seen.append(row["team"])
