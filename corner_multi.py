@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Genera CORNER 6-8, 9-11 e 12-14 dagli stessi CSV.
+"""Genera CORNER 9-11 e 12-14 dagli stessi CSV.
 
-La fascia 9-11 resta quella di corner.py. Le altre due usano lo stesso
+La fascia 9-11 resta quella di corner.py. La fascia 12-14 usa lo stesso
 calcolo: cambia solo quali totali di corner contano come uscita.
 """
 import os
+import re
 from pathlib import Path
 import corner as c
 import corner_adamchoi as adam
 
 BANDS = (
-    ("corner-6-8", "CORNER 6-8", 6, 8, "_6_8"),
     ("corner", "CORNER 9-11", 9, 11, ""),
     ("corner-12-14", "CORNER 12-14", 12, 14, "_12_14"),
 )
@@ -23,7 +23,6 @@ TEXT_STEMS = (
     ("prossime", "corner_prossime"),
 )
 NAV = (
-    '<a class="ssm" href="#corner-6-8">CORNER 6-8</a>'
     '<a class="ssm" href="#corner">CORNER 9-11</a>'
     '<a class="ssm" href="#corner-12-14">CORNER 12-14</a>'
 )
@@ -91,10 +90,12 @@ def install(page, block):
         if needle not in page:
             raise SystemExit("Pagina senza punto di inserimento per CORNER.")
         page = page.replace(needle, block + "\n" + needle, 1)
+    # Rimuove sempre eventuali residui della vecchia sezione 6-8.
+    page = re.sub(r'<a class="ssm" href="#corner-6-8">.*?</a>', "", page)
     old_nav = '<a class="ssm" href="#corner">CORNER</a>'
     if old_nav in page:
         page = page.replace(old_nav, NAV, 1)
-    elif '<a class="ssm" href="#corner-6-8">' not in page:
+    elif '<a class="ssm" href="#corner">CORNER 9-11</a>' not in page:
         page = page.replace(
             '<a class="ssm" href="#saltati">Saltati</a>',
             '<a class="ssm" href="#saltati">Saltati</a>' + NAV,
@@ -102,7 +103,7 @@ def install(page, block):
         )
     extra = "".join(
         f'<a href="{stem}{suffix}.txt">{stem}{suffix}.txt</a>'
-        for suffix in ("_6_8", "_12_14")
+        for suffix in ("_12_14",)
         for _key, stem in TEXT_STEMS
     )
     if "corner_ritardi_6_8.txt" not in page:
@@ -110,8 +111,13 @@ def install(page, block):
         if marker in page:
             page = page.replace(marker, marker + extra, 1)
     page = page.replace(
-        "function apply(){['prossime','corner'].forEach",
+        "function apply(){['prossime','corner','corner-12-14'].forEach",
+        "function apply(){['prossime','corner','corner-12-14'].forEach",
+        1,
+    )
+    page = page.replace(
         "function apply(){['prossime','corner-6-8','corner','corner-12-14'].forEach",
+        "function apply(){['prossime','corner','corner-12-14'].forEach",
         1,
     )
     return page
@@ -223,7 +229,7 @@ def main():
     tmp = path.with_suffix(".html.tmp")
     tmp.write_text(page, encoding="utf-8")
     os.replace(tmp, path)
-    print("Sezioni CORNER 6-8, 9-11 e 12-14 aggiornate.", flush=True)
+    print("Sezioni CORNER 9-11 e 12-14 aggiornate; CORNER 6-8 rimossa.", flush=True)
 
 if __name__ == "__main__":
     main()
