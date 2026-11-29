@@ -202,10 +202,20 @@ def main():
     c.report_fixtures(fx_stats)
     stamp = c.datetime.now(c.ROME).strftime("%d/%m/%Y %H:%M")
     saved = c.EVENT
+    saved_global_delay = c.GLOBAL_DELAY_MIN
+    saved_repeat_delay = c.REPEAT_ALERT_MIN
     blocks = ["<!-- CORNER-SECTION -->"]
     try:
         for section_id, event, low, high, suffix in BANDS:
             c.EVENT = event
+            # Solo CORNER 12-14: ogni ritardo (normale e ripetizione)
+            # deve essere almeno 13. CORNER 9-11 mantiene le soglie originali.
+            if (low, high) == (12, 14):
+                c.GLOBAL_DELAY_MIN = 13
+                c.REPEAT_ALERT_MIN = 13
+            else:
+                c.GLOBAL_DELAY_MIN = saved_global_delay
+                c.REPEAT_ALERT_MIN = saved_repeat_delay
             model = c.build(with_band(source, low, high), fixtures, leagues=leagues)
             if not model["leagues"]:
                 raise SystemExit(f"Nessun campionato con dati corner per {event}.")
@@ -226,6 +236,8 @@ def main():
             c._check_prossime(model)
     finally:
         c.EVENT = saved
+        c.GLOBAL_DELAY_MIN = saved_global_delay
+        c.REPEAT_ALERT_MIN = saved_repeat_delay
     blocks.append("<!-- /CORNER-SECTION -->")
     path = Path("index.html")
     if not path.exists():
