@@ -1406,14 +1406,14 @@ def render_html(model, stamp):
         f'{fonte_page(model)}</p>',
         BADGE_CSS,
         '<h3>Prossime partite (5 giorni)</h3>',
-        '<p class="leg">Solo gare in arrivo. In ciascuna vista (Totale, Casa, Trasferta) vengono considerate separatamente le classifiche globali dei ritardi normali e delle ripetizioni: top 20 per entrambe, pari merito inclusi. Sono ammesse solo squadre con almeno 10 partite nella vista. Ritardo minimo 5; ripetizione minima 4 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
+        '<p class="leg">Solo gare in arrivo. In ciascuna vista (Totale, Casa, Trasferta) vengono considerate separatamente le classifiche globali dei ritardi normali e delle ripetizioni: top 20 per entrambe, pari merito inclusi. Sono ammesse solo squadre con almeno 10 partite nella vista. Ritardo minimo 10; ripetizione minima 9 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
         COPY_BUTTON_HTML,
         '<div class="fxlist" data-upcoming="1">',
     ]
     cards = _upcoming_cards(model)
     day = None
     if not cards:
-        parts.append("<p>Nessuna partita in arrivo con una squadra nelle prime 2 posizioni e ritardo almeno 5.</p>")
+        parts.append("<p>Nessuna partita in arrivo con una squadra nella top 20 globale dei ritardi o delle ripetizioni.</p>")
     for card in cards:
         local = card["when"].astimezone(ROME)
         stamp_day = local.strftime("%d/%m/%Y")
@@ -1689,6 +1689,11 @@ def _check_prossime(model):
     print("Top 20 globale per ritardo totale (minimo 10, con ex aequo):", flush=True)
     for row in totale[:12]:
         print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
+    for venue, label, _desc in VENUES:
+        repeats = list(_top_global(model, venue, "ripetizione", REPEAT_ALERT_MIN).values())
+        print(f"Top 20 globale ripetizioni {label} (minimo 9, ultima uscita verificata, almeno 10 partite): {len(repeats)} squadre", flush=True)
+        for row in repeats:
+            print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
 
 def verify_team(model, div, team):
     """Stampa le ultime uscite e il ritardo, da confrontare con il CSV."""
