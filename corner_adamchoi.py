@@ -434,7 +434,9 @@ def _refresh(cache, now):
             return cache.snapshot(now)
         return _empty()
     cache.save_nav(leagues)
-    codes = {league["code"] for league in leagues}
+    # Il calendario di AdamChoi serve anche per i campionati di Football-Data:
+    # fixtures.csv non li copre tutti, e solo quelli gratuiti entrano (subscriptionType nullo).
+    codes = {league["code"] for league in leagues} | _fd_codes()
     history = {}
     fixtures = []
     for league in leagues:

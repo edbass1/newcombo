@@ -104,7 +104,7 @@ def install(page, block):
         for suffix in ("_12_14",)
         for _key, stem in TEXT_STEMS
     )
-    if "corner_ritardi_6_8.txt" not in page:
+    if "corner_ritardi_12_14.txt" not in page:
         marker = '<a href="corner_saltati.txt">corner_saltati.txt</a>'
         if marker in page:
             page = page.replace(marker, marker + extra, 1)
@@ -188,17 +188,9 @@ def main():
     source = c.load_history()
     fixtures = c.load_fixtures()
     source, fixtures, leagues = _with_extra(source, fixtures)
-    print("Prossime partite: Football-Data principale, AdamChoi solo campionati extra; FotMob di riserva.", flush=True)
+    print("Prossime partite: fixtures.csv di Football-Data + calendario gratuito di AdamChoi.", flush=True)
     teams = c.current_teams(source, leagues)
-    fotmob = c.fetch_fotmob_fixtures([div for _country, _league, div in leagues])
-    # Football-Data + i soli campionati AdamChoi non coperti vengono prima.
-    # FotMob resta fallback: non deve sostituire la fonte principale né generare
-    # una seconda scheda se usa un codice campionato o un nome squadra diverso.
-    fixtures, fx_stats = c.merge_fixtures(teams, [
-        ("football-data + adamchoi extra", fixtures),
-        ("fotmob fallback", fotmob),
-        ("fotmob-json fallback", c.load_fotmob_fixtures()),
-    ])
+    fixtures, fx_stats = c.merge_fixtures(teams, [("football-data + adamchoi", fixtures)])
     c.report_fixtures(fx_stats)
     stamp = c.datetime.now(c.ROME).strftime("%d/%m/%Y %H:%M")
     saved = c.EVENT
@@ -241,7 +233,7 @@ def main():
     blocks.append("<!-- /CORNER-SECTION -->")
     path = Path("index.html")
     if not path.exists():
-        raise SystemExit("Manca index.html: va generata prima la pagina combo.")
+        raise SystemExit("Manca index.html: va generata prima con build_page.py.")
     page = install(path.read_text(encoding="utf-8"), "\n".join(blocks))
     tmp = path.with_suffix(".html.tmp")
     tmp.write_text(page, encoding="utf-8")

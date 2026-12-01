@@ -65,45 +65,6 @@ LEAGUES = [
     ("GRECIA", "SUPER LEAGUE", "G1"),
 ]
 
-# Campionato corner -> id FotMob. Le prossime partite arrivano da qui;
-# fixtures.csv e adamchoi restano di riserva.
-FOTMOB_IDS = {
-    "E0": 47, "E1": 48, "E2": 108, "E3": 109, "EC": 117,
-    "SC0": 64, "SC1": 123, "SC2": 124, "SC3": 125,
-    "D1": 54, "D2": 146, "D3": 208,
-    "I1": 55, "I2": 86,
-    "SP1": 87, "SP2": 140,
-    "F1": 53, "F2": 110,
-    "N1": 57, "N2": 111,
-    "B1": 40,
-    "P1": 61,
-    "T1": 71,
-    "G1": 135,
-    "AUT1": 38,
-    "SU1": 69,
-    "NT1": 59,
-    "DEN1": 46,
-    "SA1": 67,
-    "CZ1": 122,
-    "BR1": 268,
-    "BR2": 8814,
-    "ARG1": 112,
-    "MLS1": 130,
-    "AUS1": 113,
-    "FV1": 51,
-    "POL1": 196,
-    "JAP1": 223,
-    "MX1": 230,
-    "COL1": 274,
-    "CHN1": 120,
-    "ECU1": 246,
-    "PER1": 131,
-    "RUS1": 63,
-    "SAU1": 536,
-    "SKO1": 9080,
-    "UK1": 441,
-}
-
 def is_hit(total):
     return 9 <= total <= 11
 
@@ -588,7 +549,7 @@ def fonte_page(model):
             "Gli orari sono in ora italiana.")
 
 
-# Forma compatta -> forma usata nella classifica. Copre i nomi FotMob più lunghi
+# Forma compatta -> forma usata nella classifica. Copre i nomi più lunghi
 # e ogni squadra rimasta fuori nel giro del 27/11/2026.
 _NAME_ALIASES = {
     "hellasverona": "verona",
@@ -869,28 +830,6 @@ def _resolve_team(name, div, teams_by_div):
     return None, None
 
 
-def load_fotmob_fixtures(path="fotmob_fixtures.json"):
-    """Prossime gare già scaricate da gen.py. Se il file manca, i badge usano le altre fonti."""
-    if not os.path.exists(path):
-        return []
-    try:
-        raw = json.load(open(path, encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return []
-    out = []
-    for row in raw if isinstance(raw, list) else []:
-        if not isinstance(row, dict):
-            continue
-        try:
-            when = datetime.fromisoformat(str(row.get("when") or "").replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        home, away = str(row.get("home") or "").strip(), str(row.get("away") or "").strip()
-        if home and away:
-            out.append({"when": when, "home": home, "away": away, "div": str(row.get("div") or "")})
-    return out
-
-
 def _teams_by_div(model):
     out = {}
     for div, block in model.get("by_div", {}).items():
@@ -966,52 +905,6 @@ def current_teams(history, leagues):
     return out
 
 
-def fetch_fotmob_fixtures(divs):
-    """Prossime gare FotMob, una lega alla volta. Un errore non ferma le altre."""
-    now = datetime.now(timezone.utc)
-    start = madrid_start(now)
-    horizon = now + timedelta(days=GIORNI)
-    out = []
-    first = True
-    for div in divs:
-        lid = FOTMOB_IDS.get(div)
-        if not lid:
-            continue
-        if not first:
-            time.sleep(0.6)
-        first = False
-        url = f"https://www.fotmob.com/api/data/leagues?id={lid}"
-        raw = fetch(url)
-        if not raw:
-            print(f"fotmob: {div} ({lid}) non disponibile, uso le altre fonti.", flush=True)
-            continue
-        try:
-            data = json.loads(raw.decode("utf-8"))
-            matches = (data.get("fixtures") or {}).get("allMatches") or []
-        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
-            print(f"fotmob: {div} ({lid}) risposta illeggibile.", flush=True)
-            continue
-        kept = 0
-        for match in matches:
-            status = match.get("status") or {}
-            if status.get("cancelled") or status.get("finished"):
-                continue
-            try:
-                when = datetime.fromisoformat(str(status.get("utcTime") or "").replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if not (start <= when <= horizon):
-                continue
-            home = ((match.get("home") or {}).get("name") or "").strip()
-            away = ((match.get("away") or {}).get("name") or "").strip()
-            if not home or not away:
-                continue
-            out.append({"when": when, "home": home, "away": away, "div": div, "source": "fotmob"})
-            kept += 1
-        print(f"fotmob: {div} {kept} prossime", flush=True)
-    return out
-
-
 def _align_pair(fix, teams_by_div):
     div = fix.get("div") or ""
     if div and teams_by_div.get(div):
@@ -1035,7 +928,7 @@ def _align_pair(fix, teams_by_div):
 
 
 def merge_fixtures(teams_by_div, groups):
-    """FotMob prima, poi le altre fonti. Stessa gara e stesso giorno: una sola riga.
+    """Unisce le fonti (football-data, AdamChoi). Stessa gara e stesso giorno: una sola riga.
 
     Se una fonte abbina entrambe le squadre e l'altra una sola, resta quella completa.
     """
@@ -1715,7 +1608,7 @@ def verify_team(model, div, team):
 def selftest():
     assert is_hit(9) and is_hit(10) and is_hit(11)
     assert not is_hit(8) and not is_hit(12)
-    # Football-Data deve prevalere su una copia Adam/FotMob con codice div diverso.
+    # Football-Data deve prevalere su una copia Adam con codice div diverso.
     tomorrow = (datetime.now(MADRID) + timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     teams = {"I1": {"Alpha FC", "Beta FC"}, "ADAMX": {"Alpha FC", "Beta FC"}}
     fd_fix = {"when": tomorrow, "home": "Alpha FC", "away": "Beta FC", "div": "I1"}

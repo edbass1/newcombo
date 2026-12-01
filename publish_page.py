@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs"
 # Frasi della pagina vera: non possono comparire nel file pubblico (hanno spazi).
 LEAKS = (
-    "Ritardi Combo Doppia",
+    "Ritardi Corner",
     "CORNER 9-11",
     "football-data.co.uk",
     "adamchoi.co.uk",

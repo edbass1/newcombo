@@ -14,7 +14,7 @@ on:
       - main
     paths:
       - '.github/workflows/update.yml'
-      - 'gen.py'
+      - 'build_page.py'
       - 'corner.py'
       - 'corner_multi.py'
       - 'corner_adamchoi.py'
@@ -89,23 +89,6 @@ jobs:
     - name: Installa le dipendenze
       if: steps.need.outputs.esegui == 'true'
       run: python -m pip install --disable-pip-version-check -r requirements.txt
-    - name: Installa il browser, con nuovi tentativi
-      if: steps.need.outputs.esegui == 'true'
-      run: |
-        python -m pip install --disable-pip-version-check playwright || true
-        ok=0
-        for i in 1 2; do
-          if timeout 360 python -m playwright install chromium --with-deps; then
-            ok=1
-            break
-          fi
-          echo "Installazione del browser non riuscita, tentativo ${i}"
-          sleep $((i * 10))
-        done
-        if [ "${ok}" -ne 1 ]; then
-          echo "Continuo senza browser: i collegamenti restano quelli generici."
-        fi
-        exit 0
     - name: Conserva la sezione Corner della cache
       if: steps.need.outputs.esegui == 'true'
       run: |
@@ -122,21 +105,9 @@ jobs:
                 Path("/tmp/corner-section.html").write_text(block, encoding="utf-8")
                 print("Sezione Corner precedente conservata")
         PY
-    - name: Genera i dati, con nuovi tentativi
+    - name: Crea la pagina
       if: steps.need.outputs.esegui == 'true'
-      run: |
-        ok=0
-        for i in 1 2; do
-          if python3 gen.py; then
-            ok=1
-            break
-          fi
-          echo "Generazione non riuscita, tentativo ${i}"
-          sleep $((i * 15))
-        done
-        if [ "${ok}" -ne 1 ]; then
-          exit 1
-        fi
+      run: python3 build_page.py
     - name: Sezione Corner
       if: steps.need.outputs.esegui == 'true'
       timeout-minutes: 40
