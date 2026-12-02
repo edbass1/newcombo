@@ -14,7 +14,9 @@ OUT = ROOT / "docs"
 # Frasi della pagina vera: non possono comparire nel file pubblico (hanno spazi).
 LEAKS = (
     "Ritardi Corner",
+    "CORNER 6-8",
     "CORNER 9-11",
+    "CORNER 12-14",
     "football-data.co.uk",
     "adamchoi.co.uk",
     "<!-- CORNER-SECTION -->",

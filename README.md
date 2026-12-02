@@ -11,7 +11,7 @@ Prima del primo deploy servono due impostazioni nel repository:
 
 ## Cosa c'è nella pagina
 
-Solo le sezioni **CORNER 9-11** e **CORNER 12-14**. La sezione combo doppia chance (gol, ripetizioni, frequenza campionati) e FotMob sono stati tolti.
+Le sezioni **CORNER 6-8**, **CORNER 9-11** e **CORNER 12-14**. La sezione combo doppia chance (gol, ripetizioni, frequenza campionati) e FotMob sono stati tolti.
 
 - `build_page.py` crea `index.html` da `site/page.html` e `site/page.css`.
 - `corner_multi.py` calcola i corner e riempie la pagina. Fonti: football-data.co.uk e i campionati gratuiti di AdamChoi.
