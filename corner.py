@@ -1177,7 +1177,7 @@ def render_texts(model, stamp):
     prossime = [
         f"PROSSIME PARTITE ({GIORNI} GIORNI) — {EVENT}",
         f"Aggiornato: {stamp} (ora italiana)",
-        "Gare in arrivo con almeno una squadra nella prime 2 per campionato: ritardi e ripetizioni da almeno 5 (ultima partita uscita nella fascia), per ciascuna vista.",
+        "Gare in arrivo con almeno una squadra tra le prime 2 del proprio campionato: ritardi e ripetizioni con minimo 5 turni; per le ripetizioni, ultima partita uscita nella fascia.",
         "Pari merito alla posizione 20 incluso. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe.",
         "Il numero dopo # è il posto nella classifica di quella vista.",
         "Orari in ora italiana.",
@@ -1254,7 +1254,7 @@ def _prossime_lines(model):
     day = None
     cards = _upcoming_cards(model)
     if not cards:
-        return ["Nessuna partita in arrivo con una squadra nella prime 2 del proprio campionato nei ritardi o nelle ripetizioni."]
+        return ["Nessuna partita in arrivo con una squadra tra le prime 2 del proprio campionato nei ritardi o nelle ripetizioni."]
     for card in cards:
         local = card["when"].astimezone(ROME)
         stamp = local.strftime("%d/%m/%Y")
@@ -1297,7 +1297,7 @@ def render_html(model, stamp):
         f'{fonte_page(model)}</p>',
         BADGE_CSS,
         '<h3>Prossime partite (5 giorni)</h3>',
-        '<p class="leg">Solo gare in arrivo. In ciascuna vista (Totale, Casa, Trasferta) vengono considerate separatamente le classifiche globali dei ritardi normali e delle ripetizioni: prime 2 per campionato, pari merito inclusi. Sono ammesse solo squadre con almeno 10 partite nella vista. Ritardo minimo 5; ripetizione minima 5 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione globale. Le partite già iniziate non restano in elenco.</p>',
+        '<p class="leg">Solo gare in arrivo. In ciascuna vista (Totale, Casa, Trasferta) vengono considerate separatamente le prime 2 squadre per campionato nelle classifiche dei ritardi e delle ripetizioni, pari merito inclusi. Sono ammesse solo squadre con almeno 10 partite nella vista. Ritardo minimo 5; ripetizione minima 5 e ultima partita nella vista verificata come uscita 9-11. Il numero dopo # indica la posizione nel campionato. Le partite già iniziate non restano in elenco.</p>',
         COPY_BUTTON_HTML,
         '<div class="fxlist" data-upcoming="1">',
     ]
