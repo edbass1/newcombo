@@ -206,9 +206,18 @@ def main():
     try:
         for section_id, event, low, high, suffix in BANDS:
             c.EVENT = event
-            # Per tutte le fasce: selezione per campionato e ritardo minimo di 5 turni.
-            c.GLOBAL_DELAY_MIN = 5
-            c.REPEAT_ALERT_MIN = 5
+            # La nuova selezione per campionato e il minimo 5 valgono SOLO per CORNER 6-8.
+            # Le altre fasce mantengono le soglie e la top 20 globale precedenti.
+            c.PER_LEAGUE_TOP2 = (low, high) == (6, 8)
+            if (low, high) == (6, 8):
+                c.GLOBAL_DELAY_MIN = 5
+                c.REPEAT_ALERT_MIN = 5
+            elif (low, high) == (9, 11):
+                c.GLOBAL_DELAY_MIN = saved_global_delay
+                c.REPEAT_ALERT_MIN = saved_repeat_delay
+            elif (low, high) == (12, 14):
+                c.GLOBAL_DELAY_MIN = 13
+                c.REPEAT_ALERT_MIN = 13
             model = c.build(with_band(source, low, high), fixtures, leagues=leagues)
             if not model["leagues"]:
                 raise SystemExit(f"Nessun campionato con dati corner per {event}.")
