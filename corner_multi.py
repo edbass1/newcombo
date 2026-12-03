@@ -165,13 +165,13 @@ def selfcheck():
 
 
 def _with_extra(source, fixtures):
-    """Aggiunge i campionati gratuiti AdamChoi e segnala quelli con gare future."""
+    """Aggiunge i campionati gratuiti di adamchoi. Un loro errore lascia i 22 di football-data."""
     leagues = list(c.LEAGUES)
     try:
         extra = adam.load()
     except Exception as exc:
         print(f"adamchoi: errore imprevisto, continuo senza ({exc}).", flush=True)
-        return source, fixtures, leagues, None
+        return source, fixtures, leagues
     known = {div for _country, _league, div in leagues}
     added = 0
     for country, league, div in extra.get("leagues") or []:
@@ -182,13 +182,8 @@ def _with_extra(source, fixtures):
         source[div] = seasons
         added += 1
     fixtures = list(fixtures) + list(extra.get("fixtures") or [])
-    # Football-Data non espone un calendario stagionale completo: questi codici
-    # restano inclusi per prudenza. Per gli extra AdamChoi usiamo nextMatch/feed
-    # dell'intera stagione, non il solo orizzonte di cinque giorni mostrato in pagina.
-    active_divs = known | set(extra.get("active_leagues") or [])
-    print(f"Campionati corner extra: {added}; extra con gare future: "
-          f"{len(set(extra.get('active_leagues') or []) - known)}.", flush=True)
-    return source, fixtures, leagues, active_divs
+    print(f"Campionati corner extra: {added}.", flush=True)
+    return source, fixtures, leagues
 
 
 def main():
@@ -198,7 +193,7 @@ def main():
     print("Scarico una sola volta gli storici corner...", flush=True)
     source = c.load_history()
     fixtures = c.load_fixtures()
-    source, fixtures, leagues, active_divs = _with_extra(source, fixtures)
+    source, fixtures, leagues = _with_extra(source, fixtures)
     print("Prossime partite: fixtures.csv di Football-Data + calendario gratuito di AdamChoi.", flush=True)
     teams = c.current_teams(source, leagues)
     fixtures, fx_stats = c.merge_fixtures(teams, [("football-data + adamchoi", fixtures)])
@@ -223,13 +218,7 @@ def main():
             elif (low, high) == (12, 14):
                 c.GLOBAL_DELAY_MIN = 13
                 c.REPEAT_ALERT_MIN = 13
-            # Solo le classifiche globali 9-11 e 12-14 escludono gli extra
-            # senza alcuna partita futura nella stagione corrente. La 6-8 resta invariata.
-            ranking_divs = active_divs if (low, high) in ((9, 11), (12, 14)) else None
-            model = c.build(
-                with_band(source, low, high), fixtures, leagues=leagues,
-                active_divs=ranking_divs,
-            )
+            model = c.build(with_band(source, low, high), fixtures, leagues=leagues)
             if not model["leagues"]:
                 raise SystemExit(f"Nessun campionato con dati corner per {event}.")
             texts = {key: adapt(value, low, high, event) for key, value in c.render_texts(model, stamp).items()}
