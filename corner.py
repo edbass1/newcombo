@@ -1230,14 +1230,10 @@ def _top_global(model, venue, kind, minimum):
         for rows in by_league.values():
             selected.extend(_top2_by_league(rows, minimum))
         return {(row["div"], row["team"]): row for row in selected}
+    # La posizione e il totale restano quelli della classifica globale completa
+    # assegnati da _classifica: i filtri decidono chi mostrare, non riscrivono
+    # il piazzamento usando soltanto le squadre idonee agli avvisi.
     selected = _top_slice(eligible, 20)
-    previous = None
-    rank = 0
-    for index, row in enumerate(eligible, 1):
-        if row["delay"] != previous:
-            rank, previous = index, row["delay"]
-        row["rank"] = rank
-        row["total"] = len(eligible)
     return {(row["div"], row["team"]): row for row in selected}
 
 def _explain(model, venue, div, teams):
