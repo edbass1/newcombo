@@ -382,15 +382,20 @@ class Cache:
                 continue
             history[code] = bucket
             leagues.append((league["country"], league["league"], code))
+        all_fixtures = self.load_fixtures()
+        active_leagues = sorted({
+            item["div"] for item in all_fixtures if item["when"] > now
+        })
         return {
             "leagues": leagues,
             "history": history,
-            "fixtures": in_window(self.load_fixtures(), now),
+            "fixtures": in_window(all_fixtures, now),
+            "active_leagues": active_leagues,
         }
 
 
 def _empty():
-    return {"leagues": [], "history": {}, "fixtures": []}
+    return {"leagues": [], "history": {}, "fixtures": [], "active_leagues": []}
 
 
 class _Pace:
@@ -480,7 +485,15 @@ def _refresh(cache, now):
     chosen = [(country, name, code) for country, name, code in
               ((lg["country"], lg["league"], lg["code"]) for lg in leagues) if code in history]
     print(f"adamchoi: {len(chosen)} campionati, {len(in_window(fixtures, now))} prossime nei {c.GIORNI} giorni.", flush=True)
-    return {"leagues": chosen, "history": history, "fixtures": in_window(fixtures, now)}
+    active_leagues = sorted({
+        item["div"] for item in fixtures if item["when"] > now
+    })
+    return {
+        "leagues": chosen,
+        "history": history,
+        "fixtures": in_window(fixtures, now),
+        "active_leagues": active_leagues,
+    }
 
 
 def load(now=None, cache=None):
