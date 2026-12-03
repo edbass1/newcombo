@@ -251,7 +251,7 @@ def _dedupe(matches):
         out.append(match)
     return out
 
-def build(history, fixtures, now=None, leagues=None, active_divs=None):
+def build(history, fixtures, now=None, leagues=None):
     now = now or datetime.now(timezone.utc)
     leagues = leagues or LEAGUES
     by_div = {}
@@ -287,7 +287,7 @@ def build(history, fixtures, now=None, leagues=None, active_divs=None):
         pool = pools[block["country"]]
         reports.append(_league_report(block, pool, now))
     upcoming = [item for item in fixtures if item["div"] in by_div]
-    return {"leagues": reports, "by_div": by_div, "upcoming": upcoming, "now": now, "active_divs": set(active_divs) if active_divs is not None else None}
+    return {"leagues": reports, "by_div": by_div, "upcoming": upcoming, "now": now}
 
 def _seq(block, team, venue, pool=None):
     source = pool if pool is not None else None
@@ -372,11 +372,8 @@ def _label(delay, full):
 def _classifica(model, venue, kind):
     """Classifica globale della vista. Il posto è quello della prima squadra con lo stesso ritardo."""
     rows = []
-    active_divs = model.get("active_divs")
     for item in model["leagues"]:
         block = item["block"]
-        if active_divs is not None and block["div"] not in active_divs:
-            continue
         source = item["views"][venue]["rows"] if kind == "ritardo" else item["repeats"][venue]
         for row in source:
             rows.append({
