@@ -1230,7 +1230,7 @@ def _top_global(model, venue, kind, minimum):
 
 
 def _explain(model, venue, div, teams):
-    """Ritardi e ripetizioni: solo top 20 globale, con ultima uscita verificata."""
+    """Ritardi e ripetizioni: prime due per campionato, con ultima uscita verificata."""
     global_delay = _top_global(model, venue, "ritardo", GLOBAL_DELAY_MIN)
     global_repeat = _top_global(model, venue, "ripetizione", REPEAT_ALERT_MIN)
     lines = []
@@ -1304,7 +1304,7 @@ def render_html(model, stamp):
     cards = _upcoming_cards(model)
     day = None
     if not cards:
-        parts.append("<p>Nessuna partita in arrivo con una squadra nella top 20 globale dei ritardi o delle ripetizioni.</p>")
+        parts.append("<p>Nessuna partita in arrivo con una squadra tra le prime 2 del proprio campionato nei ritardi o nelle ripetizioni.</p>")
     for card in cards:
         local = card["when"].astimezone(ROME)
         stamp_day = local.strftime("%d/%m/%Y")
@@ -1324,7 +1324,7 @@ def render_html(model, stamp):
         )
     parts.append("</div>")
     playing = playing_map(model)
-    parts.append("<h3>Ritardi e top 20</h3>")
+    parts.append("<h3>Ritardi: prime 2 per campionato</h3>")
     parts.append(
         '<p class="leg">Ogni squadra che gioca oggi ha la targhetta rossa <b>OGGI</b>, '
         'chi gioca domani quella viola <b>DOMANI</b> (giorno di Madrid), anche fuori dalla top 10. '
@@ -1357,7 +1357,7 @@ def render_html(model, stamp):
         parts.append(f'<div class="venue" data-v="{venue}">' + "".join(rows_html) + "</div>")
     parts.append("<h3>Doppia ripetizione</h3>")
     parts.append(
-        '<p class="leg">Statistiche complete della doppia ripetizione. Nelle prossime partite vengono mostrate solo le squadre nella prime 2 del proprio campionato per vista, con ultima partita verificata come uscita.</p>'
+        '<p class="leg">Statistiche complete della doppia ripetizione. Nelle prossime partite vengono mostrate le prime 2 squadre per campionato e vista, con ultima partita verificata come uscita.</p>'
     )
     for venue, label, desc in VENUES:
         ranked = _classifica(model, venue, "ripetizione")
@@ -1541,7 +1541,7 @@ def write_outputs(texts, section_html):
     _patch_page(section_html)
 
 def _check_prossime(model):
-    """Ogni riga della scheda deve coincidere con la classifica globale di quella vista."""
+    """Ogni riga della scheda deve coincidere con le prime 2 del campionato per quella vista."""
     tables = {}
     allowed = {}
     for venue, _label, _desc in VENUES:
@@ -1577,12 +1577,12 @@ def _check_prossime(model):
         for kind, row in both["lines"]:
             print("   " + _line_text(kind, row), flush=True)
     totale = list(_top_global(model, "all", "ritardo", GLOBAL_DELAY_MIN).values())
-    print("Top 20 globale per ritardo totale (minimo 10, con ex aequo):", flush=True)
+    print("Prime 2 per campionato, ritardo totale (minimo 5, pari merito inclusi):", flush=True)
     for row in totale[:12]:
         print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
     for venue, label, _desc in VENUES:
         repeats = list(_top_global(model, venue, "ripetizione", REPEAT_ALERT_MIN).values())
-        print(f"Top 20 globale ripetizioni {label} (minimo 9, ultima uscita verificata, almeno 10 partite): {len(repeats)} squadre", flush=True)
+        print(f"Prime 2 per campionato ripetizioni {label} (minimo 5, ultima uscita verificata, almeno 10 partite): {len(repeats)} squadre", flush=True)
         for row in repeats:
             print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
 
