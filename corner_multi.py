@@ -206,14 +206,9 @@ def main():
     try:
         for section_id, event, low, high, suffix in BANDS:
             c.EVENT = event
-            # Solo CORNER 12-14: ogni ritardo (normale e ripetizione)
-            # deve essere almeno 13. CORNER 6-8 e 9-11 tengono le soglie originali.
-            if (low, high) == (12, 14):
-                c.GLOBAL_DELAY_MIN = 13
-                c.REPEAT_ALERT_MIN = 13
-            else:
-                c.GLOBAL_DELAY_MIN = saved_global_delay
-                c.REPEAT_ALERT_MIN = saved_repeat_delay
+            # Per tutte le fasce: selezione per campionato e ritardo minimo di 5 turni.
+            c.GLOBAL_DELAY_MIN = 5
+            c.REPEAT_ALERT_MIN = 5
             model = c.build(with_band(source, low, high), fixtures, leagues=leagues)
             if not model["leagues"]:
                 raise SystemExit(f"Nessun campionato con dati corner per {event}.")
