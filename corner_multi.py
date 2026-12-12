@@ -218,8 +218,6 @@ def main():
             elif (low, high) == (9, 11):
                 c.GLOBAL_DELAY_MIN = 5
                 c.REPEAT_ALERT_MIN = saved_repeat_delay
-        c.PER_LEAGUE_TOP2 = saved_per_league_top2
-        c.PER_LEAGUE_DELAY_TOP2 = saved_per_league_delay_top2
             elif (low, high) == (12, 14):
                 c.GLOBAL_DELAY_MIN = 13
                 c.REPEAT_ALERT_MIN = 13
@@ -245,6 +243,8 @@ def main():
         c.EVENT = saved
         c.GLOBAL_DELAY_MIN = saved_global_delay
         c.REPEAT_ALERT_MIN = saved_repeat_delay
+        c.PER_LEAGUE_TOP2 = saved_per_league_top2
+        c.PER_LEAGUE_DELAY_TOP2 = saved_per_league_delay_top2
     blocks.append("<!-- /CORNER-SECTION -->")
     path = Path("index.html")
     if not path.exists():
