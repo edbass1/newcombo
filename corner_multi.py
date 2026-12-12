@@ -202,19 +202,24 @@ def main():
     saved = c.EVENT
     saved_global_delay = c.GLOBAL_DELAY_MIN
     saved_repeat_delay = c.REPEAT_ALERT_MIN
+    saved_per_league_top2 = c.PER_LEAGUE_TOP2
+    saved_per_league_delay_top2 = c.PER_LEAGUE_DELAY_TOP2
     blocks = ["<!-- CORNER-SECTION -->"]
     try:
         for section_id, event, low, high, suffix in BANDS:
             c.EVENT = event
-            # La nuova selezione per campionato e il minimo 5 valgono SOLO per CORNER 6-8.
-            # Le altre fasce mantengono le soglie e la top 20 globale precedenti.
+            # 6-8: ritardi e ripetizioni per campionato. 9-11: solo ritardi per campionato;
+            # le ripetizioni restano nella vecchia top 20 globale. 12-14 invariata.
             c.PER_LEAGUE_TOP2 = (low, high) == (6, 8)
+            c.PER_LEAGUE_DELAY_TOP2 = (low, high) == (9, 11)
             if (low, high) == (6, 8):
                 c.GLOBAL_DELAY_MIN = 5
                 c.REPEAT_ALERT_MIN = 5
             elif (low, high) == (9, 11):
-                c.GLOBAL_DELAY_MIN = saved_global_delay
+                c.GLOBAL_DELAY_MIN = 5
                 c.REPEAT_ALERT_MIN = saved_repeat_delay
+        c.PER_LEAGUE_TOP2 = saved_per_league_top2
+        c.PER_LEAGUE_DELAY_TOP2 = saved_per_league_delay_top2
             elif (low, high) == (12, 14):
                 c.GLOBAL_DELAY_MIN = 13
                 c.REPEAT_ALERT_MIN = 13
