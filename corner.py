@@ -1069,7 +1069,7 @@ def render_texts(model, stamp):
             "Lo storico del ritardo è la stagione in corso più la precedente, se la squadra era nella stessa divisione.",
             "+ = nessuna uscita nel periodo considerato.",
             fonte(model), "",
-            ("TOP 2 PER CAMPIONATO" if PER_LEAGUE_TOP2 else "TOP 20 GLOBALE"),
+            ("TOP 2 PER CAMPIONATO" if (PER_LEAGUE_TOP2 or PER_LEAGUE_DELAY_TOP2) else "TOP 20 GLOBALE"),
         ]
         shown_rows = list(_top_global(model, venue, "ritardo", GLOBAL_DELAY_MIN).values())
         for row in shown_rows:
@@ -1178,9 +1178,9 @@ def render_texts(model, stamp):
     prossime = [
         f"PROSSIME PARTITE ({GIORNI} GIORNI) — {EVENT}",
         f"Aggiornato: {stamp} (ora italiana)",
-        ("Gare in arrivo con almeno una squadra tra le prime 2 del proprio campionato: ritardi e ripetizioni con minimo 5 turni." if PER_LEAGUE_TOP2 else "Gare in arrivo con almeno una squadra nella top 20 globale dei ritardi o delle ripetizioni."),
-        ("Pari merito inclusi. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe." if PER_LEAGUE_TOP2 else "Pari merito alla posizione 20 incluso. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe."),
-        ("Il numero dopo # è il posto nel campionato per quella vista." if PER_LEAGUE_TOP2 else "Il numero dopo # è il posto nella classifica globale di quella vista."),
+        ("Gare in arrivo: ritardi con prime 2 per campionato (minimo 5) e ripetizioni nella top 20 globale (minimo 9)." if PER_LEAGUE_DELAY_TOP2 and not PER_LEAGUE_TOP2 else ("Gare in arrivo con almeno una squadra tra le prime 2 del proprio campionato: ritardi e ripetizioni con minimo 5 turni." if PER_LEAGUE_TOP2 else "Gare in arrivo con almeno una squadra nella top 20 globale dei ritardi o delle ripetizioni.")),
+        ("Pari merito inclusi per i ritardi; per le ripetizioni vale la top 20 globale. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe." if PER_LEAGUE_DELAY_TOP2 and not PER_LEAGUE_TOP2 else ("Pari merito inclusi. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe." if PER_LEAGUE_TOP2 else "Pari merito alla posizione 20 incluso. Se entrambe le squadre soddisfano i criteri, la scheda riporta entrambe.")),
+        ("Il numero dopo # indica la posizione nel campionato per i ritardi e nella classifica globale per le ripetizioni." if PER_LEAGUE_DELAY_TOP2 and not PER_LEAGUE_TOP2 else ("Il numero dopo # è il posto nel campionato per quella vista." if PER_LEAGUE_TOP2 else "Il numero dopo # è il posto nella classifica globale di quella vista.")),
         "Orari in ora italiana.",
         fonte(model), "",
     ]
@@ -1331,7 +1331,7 @@ def render_html(model, stamp):
         )
     parts.append("</div>")
     playing = playing_map(model)
-    parts.append("<h3>Ritardi: prime 2 per campionato</h3>" if PER_LEAGUE_TOP2 else "<h3>Ritardi: top 20 globale</h3>")
+    parts.append("<h3>Ritardi: prime 2 per campionato</h3>" if (PER_LEAGUE_TOP2 or PER_LEAGUE_DELAY_TOP2) else "<h3>Ritardi: top 20 globale</h3>")
     parts.append(
         '<p class="leg">Ogni squadra che gioca oggi ha la targhetta rossa <b>OGGI</b>, '
         'chi gioca domani quella viola <b>DOMANI</b> (giorno di Madrid), anche fuori dalla top 10. '
@@ -1584,7 +1584,7 @@ def _check_prossime(model):
         for kind, row in both["lines"]:
             print("   " + _line_text(kind, row), flush=True)
     totale = list(_top_global(model, "all", "ritardo", GLOBAL_DELAY_MIN).values())
-    print(("Prime 2 per campionato, ritardo totale (minimo 5, pari merito inclusi):" if PER_LEAGUE_TOP2 else "Top 20 globale per ritardo totale:"), flush=True)
+    print(("Prime 2 per campionato, ritardo totale (minimo 5, pari merito inclusi):" if (PER_LEAGUE_TOP2 or PER_LEAGUE_DELAY_TOP2) else "Top 20 globale per ritardo totale:"), flush=True)
     for row in totale[:12]:
         print(f"  #{row['rank']} {row['team']} {row['delay']} {row['country']} - {row['league']}", flush=True)
     for venue, label, _desc in VENUES:
