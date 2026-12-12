@@ -1341,7 +1341,7 @@ def render_html(model, stamp):
         rows_html = [
             f'<p class="vnote">Vista <b>{esc(label)}</b> · {esc(desc)}</p>',
             '<div class="cr-list">',
-            ('<h4 class="cr-h">TOP 2 per campionato</h4>' if PER_LEAGUE_TOP2 else '<h4 class="cr-h">TOP 20 globale</h4>'),
+            ('<h4 class="cr-h">TOP 2 per campionato</h4>' if (PER_LEAGUE_TOP2 or PER_LEAGUE_DELAY_TOP2) else '<h4 class="cr-h">TOP 20 globale</h4>'),
         ]
         for row in _top_global(model, venue, "ritardo", GLOBAL_DELAY_MIN).values():
             value = _label(row["delay"], row["full"]).strip()
