@@ -1304,7 +1304,7 @@ def render_html(model, stamp):
         f'{fonte_page(model)}</p>',
         BADGE_CSS,
         '<h3>Prossime partite (5 giorni)</h3>',
-        ('<p class="leg">Solo gare in arrivo. In ciascuna vista vengono considerate le prime 2 squadre per campionato nei ritardi e nelle ripetizioni, pari merito inclusi. Minimo 10 partite nella vista e ritardo minimo 5. Le partite già iniziate non restano in elenco.</p>' if PER_LEAGUE_TOP2 else '<p class="leg">Solo gare in arrivo. In ciascuna vista vengono considerate le prime 20 squadre globali nei ritardi e nelle ripetizioni. Minimo 10 partite nella vista; ritardo minimo secondo la fascia. Le partite già iniziate non restano in elenco.</p>'),
+        ('<p class="leg">Solo gare in arrivo. Ritardi: prime 2 squadre per campionato, con almeno 5 partite consecutive di ritardo. Ripetizioni: top 20 globale, con minimo 9. Minimo 10 partite nella vista. Le partite già iniziate non restano in elenco.</p>' if PER_LEAGUE_DELAY_TOP2 and not PER_LEAGUE_TOP2 else ('<p class="leg">Solo gare in arrivo. In ciascuna vista vengono considerate le prime 2 squadre per campionato nei ritardi e nelle ripetizioni, pari merito inclusi. Minimo 10 partite nella vista e ritardo minimo 5. Le partite già iniziate non restano in elenco.</p>' if PER_LEAGUE_TOP2 else '<p class="leg">Solo gare in arrivo. In ciascuna vista vengono considerate le prime 20 squadre globali nei ritardi e nelle ripetizioni. Minimo 10 partite nella vista; ritardo minimo secondo la fascia. Le partite già iniziate non restano in elenco.</p>')),
         COPY_BUTTON_HTML,
         '<div class="fxlist" data-upcoming="1">',
     ]
