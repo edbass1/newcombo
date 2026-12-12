@@ -33,6 +33,7 @@ GIORNI = 5
 REPEAT_ALERT_MIN = 9
 GLOBAL_DELAY_MIN = 10
 PER_LEAGUE_TOP2 = False
+PER_LEAGUE_DELAY_TOP2 = False
 SEASON_COUNT = 12
 VENUES = (
     ("all", "Totali", "tutte le partite, in casa o in trasferta"),
@@ -397,8 +398,7 @@ def _classifica(model, venue, kind):
     if rows and kind == "ritardo":
         cutoff = rows[min(RED_TOP, len(rows)) - 1]["delay"]
         for row in rows:
-            row["red"] = row["delay"] >= cutoff
-    else:
+            row["red"] = row["delay"] >= cutoff    else:
         for row in rows:
             row["red"] = False
     return rows
@@ -796,7 +796,6 @@ def _match_sides(home_name, away_name, teams):
         elif away and not home:
             home = _rescue(home_name, squad - {away})
     return home, away
-
 
 def explain_miss(name, div, teams_by_div):
     """Perché un nome di oggi o domani non ha il badge."""
@@ -1197,8 +1196,7 @@ def _top2_by_league(rows, minimum=5):
     """Prime due squadre del campionato, pari merito inclusi; mai sotto il ritardo minimo."""
     ordered = sorted(
         (row for row in rows if row["delay"] >= minimum),
-        key=lambda row: (-row["delay"], row["team"].casefold()),
-    )
+        key=lambda row: (-row["delay"], row["team"].casefold()),    )
     if not ordered:
         return []
     cutoff = ordered[min(2, len(ordered)) - 1]["delay"]
@@ -1222,7 +1220,7 @@ def _top_global(model, venue, kind, minimum):
         and row["delay"] >= minimum
         and (kind != "ripetizione" or row.get("last"))
     ]
-    if PER_LEAGUE_TOP2:
+    if PER_LEAGUE_TOP2 or (PER_LEAGUE_DELAY_TOP2 and kind == "ritardo"):
         by_league = {}
         for row in eligible:
             by_league.setdefault(row["div"], []).append(row)
@@ -1597,8 +1595,7 @@ def verify_team(model, div, team):
     """Stampa le ultime uscite e il ritardo, da confrontare con il CSV."""
     block = model["by_div"][div]
     seq = _seq(block, team, "all")
-    print(f"VERIFICA {team} {div} partite nel ritardo {len(seq)}")
-    for match in seq[-12:]:
+    print(f"VERIFICA {team} {div} partite nel ritardo {len(seq)}")    for match in seq[-12:]:
         local = match["when"].astimezone(ROME)
         mark = "USCITA" if match["hit"] else "no"
         side = "casa" if match["home"] == team else "trasferta"
